@@ -31,11 +31,11 @@ network_interface_ids = [for nic_key in each.value.network_interface_ids : var.n
         caching              = each.value.os_disk.caching
         storage_account_type = each.value.os_disk.storage_account_type
     }
-
-    source_image_reference {
+    
+source_image_reference {
   publisher = "Canonical"
-  offer     = "0001-com-ubuntu-server-jammy"
-  sku       = "22_04-lts"
+  offer     = "ubuntu-24_04-lts"
+  sku       = "ubuntu-pro"
   version   = "latest"
 }
 
