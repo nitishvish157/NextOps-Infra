@@ -5,16 +5,6 @@ resource_groups = {
   }
 }
 
-storage_accounts = {
-  "sa-test" = {
-    name                     = "netxops-testsa"
-    resource_groups          = "netxops-rg-test"
-    location                 = "Japan West"
-    account_tier             = "Standard"
-    account_replication_type = "LRS"
-  }
-}
-
 virtual_networks = {
   "vnet-test" = {
     name            = "netxops-vnet-test"
