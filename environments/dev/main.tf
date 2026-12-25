@@ -8,7 +8,9 @@ module "virtual_network" {
   source           = "../../modules/azurerm_virtual_network"
   virtual_networks = var.virtual_networks
 }
+
 module "subnet" {
+  depends_on            = [module.virtual_network]
   source                = "../../modules/azurerm_subnet"
   subnets               = var.subnets
   virtual_network_names = module.virtual_network.vnet_names
@@ -19,6 +21,7 @@ module "public_ip" {
   source     = "../../modules/azurerm_public_ip"
   public_ip  = var.public_ip
 }
+
 module "network_security_group" {
   depends_on              = [module.resource_group]
   source                  = "../../modules/azurerm_network_security_group"
