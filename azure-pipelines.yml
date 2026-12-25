@@ -13,12 +13,6 @@ trigger:
 
 pool:
   vmImage: 'ubuntu-latest'
-  
-trigger:
-  - master
-
-pool:
-  vmImage: 'ubuntu-latest'
 
 stages:
   - stage: Security_Scan
