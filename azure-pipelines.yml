@@ -9,7 +9,7 @@ parameters:
       - prod
 
 trigger:
-  - master
+  - null
 
 pool:
   vmImage: 'ubuntu-latest'
