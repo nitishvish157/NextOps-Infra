@@ -56,13 +56,12 @@ stages:
               export ARM_USE_AZUREAD=true
               export ARM_CLIENT_ID="$servicePrincipalId"
               export ARM_TENANT_ID="$tenantId"
-              export ARM_SUBSCRIPTION_ID="$subscriptionId"
+              export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
               export ARM_OIDC_TOKEN="$idToken"
 
-              az account set --subscription "$subscriptionId"
+              az account set --subscription "$ARM_SUBSCRIPTION_ID"
 
-              echo "Azure Subscription:"
-              az account show --query id -o tsv
+              echo "Subscription: $ARM_SUBSCRIPTION_ID"
 
               cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
 
@@ -103,10 +102,10 @@ stages:
               export ARM_USE_AZUREAD=true
               export ARM_CLIENT_ID="$servicePrincipalId"
               export ARM_TENANT_ID="$tenantId"
-              export ARM_SUBSCRIPTION_ID="$subscriptionId"
+              export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
               export ARM_OIDC_TOKEN="$idToken"
 
-              az account set --subscription "$subscriptionId"
+              az account set --subscription "$ARM_SUBSCRIPTION_ID"
 
               cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
 
@@ -148,10 +147,10 @@ stages:
               export ARM_USE_AZUREAD=true
               export ARM_CLIENT_ID="$servicePrincipalId"
               export ARM_TENANT_ID="$tenantId"
-              export ARM_SUBSCRIPTION_ID="$subscriptionId"
+              export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
               export ARM_OIDC_TOKEN="$idToken"
 
-              az account set --subscription "$subscriptionId"
+              az account set --subscription "$ARM_SUBSCRIPTION_ID"
 
               cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
 
@@ -211,10 +210,10 @@ stages:
               export ARM_USE_AZUREAD=true
               export ARM_CLIENT_ID="$servicePrincipalId"
               export ARM_TENANT_ID="$tenantId"
-              export ARM_SUBSCRIPTION_ID="$subscriptionId"
+              export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
               export ARM_OIDC_TOKEN="$idToken"
 
-              az account set --subscription "$subscriptionId"
+              az account set --subscription "$ARM_SUBSCRIPTION_ID"
 
               cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
 
