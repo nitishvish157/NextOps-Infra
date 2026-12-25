@@ -1,14 +1,23 @@
 trigger:
-- null
+  - master
 
 pool:
   vmImage: ubuntu-latest
 
 stages:
   - stage: initstage
+    displayName: Terraform Init Stage
+
     jobs:
       - job: initjob
+        displayName: Terraform Init Job
+
         steps:
-            - task: TerraformInstaller@1
-              inputs:
-                terraformVersion: 'latest'
+          - task: TerraformInstaller@1
+            displayName: Install Terraform
+            inputs:
+              terraformVersion: '1.16.0'
+
+          - script: |
+              terraform version
+            displayName: Verify Terraform Installation
