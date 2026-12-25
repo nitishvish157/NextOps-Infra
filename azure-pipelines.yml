@@ -22,7 +22,9 @@ pool:
 
 stages:
 
-# ---------------- INIT ----------------
+# =====================================
+# STAGE 1 - INIT
+# =====================================
 - stage: Init
   displayName: Terraform Init
   jobs:
@@ -31,6 +33,7 @@ stages:
         - checkout: self
 
         - bash: |
+            set -e
             sudo apt-get update
             sudo apt-get install -y unzip
             curl -fsSLo terraform.zip https://releases.hashicorp.com/terraform/1.10.5/terraform_1.10.5_linux_amd64.zip
@@ -47,7 +50,8 @@ stages:
             scriptLocation: inlineScript
             addSpnToEnvironment: true
             inlineScript: |
-              set -e
+              set -euo pipefail
+
               export ARM_USE_OIDC=true
               export ARM_USE_AZUREAD=true
               export ARM_CLIENT_ID="$servicePrincipalId"
@@ -55,11 +59,19 @@ stages:
               export ARM_SUBSCRIPTION_ID="$subscriptionId"
               export ARM_OIDC_TOKEN="$idToken"
 
+              az account set --subscription "$subscriptionId"
+
+              echo "Azure Subscription:"
+              az account show --query id -o tsv
+
               cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
+
               terraform init -input=false
 
 
-# ---------------- VALIDATE ----------------
+# =====================================
+# STAGE 2 - VALIDATE
+# =====================================
 - stage: Validate
   displayName: Terraform Validate
   dependsOn: Init
@@ -69,6 +81,7 @@ stages:
         - checkout: self
 
         - bash: |
+            set -e
             sudo apt-get update
             sudo apt-get install -y unzip
             curl -fsSLo terraform.zip https://releases.hashicorp.com/terraform/1.10.5/terraform_1.10.5_linux_amd64.zip
@@ -84,7 +97,8 @@ stages:
             scriptLocation: inlineScript
             addSpnToEnvironment: true
             inlineScript: |
-              set -e
+              set -euo pipefail
+
               export ARM_USE_OIDC=true
               export ARM_USE_AZUREAD=true
               export ARM_CLIENT_ID="$servicePrincipalId"
@@ -92,12 +106,17 @@ stages:
               export ARM_SUBSCRIPTION_ID="$subscriptionId"
               export ARM_OIDC_TOKEN="$idToken"
 
+              az account set --subscription "$subscriptionId"
+
               cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
+
               terraform init -input=false
               terraform validate
 
 
-# ---------------- PLAN ----------------
+# =====================================
+# STAGE 3 - PLAN
+# =====================================
 - stage: Plan
   displayName: Terraform Plan
   dependsOn: Validate
@@ -107,6 +126,7 @@ stages:
         - checkout: self
 
         - bash: |
+            set -e
             sudo apt-get update
             sudo apt-get install -y unzip
             curl -fsSLo terraform.zip https://releases.hashicorp.com/terraform/1.10.5/terraform_1.10.5_linux_amd64.zip
@@ -122,7 +142,8 @@ stages:
             scriptLocation: inlineScript
             addSpnToEnvironment: true
             inlineScript: |
-              set -e
+              set -euo pipefail
+
               export ARM_USE_OIDC=true
               export ARM_USE_AZUREAD=true
               export ARM_CLIENT_ID="$servicePrincipalId"
@@ -130,9 +151,17 @@ stages:
               export ARM_SUBSCRIPTION_ID="$subscriptionId"
               export ARM_OIDC_TOKEN="$idToken"
 
+              az account set --subscription "$subscriptionId"
+
               cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
+
               terraform init -input=false
-              terraform plan -input=false -out="$(Build.ArtifactStagingDirectory)/tfplan"
+
+              mkdir -p "$(Build.ArtifactStagingDirectory)/tfplan"
+
+              terraform plan \
+                -input=false \
+                -out="$(Build.ArtifactStagingDirectory)/tfplan/planfile"
 
         - task: PublishPipelineArtifact@1
           displayName: Publish Terraform Plan
@@ -141,11 +170,13 @@ stages:
             artifact: tfplan
 
 
-# ---------------- APPLY ----------------
+# =====================================
+# STAGE 4 - APPLY
+# =====================================
 - stage: Apply
   displayName: Terraform Apply
   dependsOn: Plan
-  condition: and(succeeded(), eq('${{ parameters.applyChanges }}', 'true'))
+  condition: and(succeeded(), eq(${{ parameters.applyChanges }}, true))
   jobs:
     - job: Terraform_Apply
       steps:
@@ -158,6 +189,7 @@ stages:
             path: '$(Pipeline.Workspace)/tfplan'
 
         - bash: |
+            set -e
             sudo apt-get update
             sudo apt-get install -y unzip
             curl -fsSLo terraform.zip https://releases.hashicorp.com/terraform/1.10.5/terraform_1.10.5_linux_amd64.zip
@@ -173,7 +205,8 @@ stages:
             scriptLocation: inlineScript
             addSpnToEnvironment: true
             inlineScript: |
-              set -e
+              set -euo pipefail
+
               export ARM_USE_OIDC=true
               export ARM_USE_AZUREAD=true
               export ARM_CLIENT_ID="$servicePrincipalId"
@@ -181,6 +214,13 @@ stages:
               export ARM_SUBSCRIPTION_ID="$subscriptionId"
               export ARM_OIDC_TOKEN="$idToken"
 
+              az account set --subscription "$subscriptionId"
+
               cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
+
               terraform init -input=false
-              terraform apply -input=false -auto-approve "$(Pipeline.Workspace)/tfplan/tfplan"
+
+              terraform apply \
+                -input=false \
+                -auto-approve \
+                "$(Pipeline.Workspace)/tfplan/planfile"
