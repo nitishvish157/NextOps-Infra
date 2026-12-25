@@ -1,90 +1,35 @@
 
-parameters:
-  - name: environment
-    displayName: Select Environment
-    type: string
-    default: dev
-    values:
-      - dev
-      - test
-      - prod
-
-  - name: applyChanges
-    displayName: Execute Terraform Apply
-    type: boolean
-    default: false
-
 trigger:
   - master
 
 pool:
   vmImage: ubuntu-latest
 
-stages:
+steps:
+  - checkout: self
 
-  - stage: Init
+  - script: |
+      sudo apt-get update
+      sudo apt-get install -y wget unzip
+
+      wget -q https://releases.hashicorp.com/terraform/1.10.5/terraform_1.10.5_linux_amd64.zip
+      unzip -o terraform_1.10.5_linux_amd64.zip
+      sudo install terraform /usr/local/bin/terraform
+
+      terraform version
+    displayName: Install Terraform
+
+  - script: |
+      cd environments/dev
+      terraform init
     displayName: Terraform Init
-    jobs:
-      - job: Terraform_Init
-        steps:
-          - checkout: self
 
-          - task: AzureCLI@2
-            displayName: Terraform Init
-            inputs:
-              azureSubscription: SC-NextOps-Azure
-              scriptType: bash
-              scriptLocation: inlineScript
-              addSpnToEnvironment: true
-              inlineScript: |
-                cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
-                terraform init -input=false
-
-  - stage: Validate
+  - script: |
+      cd environments/dev
+      terraform validate
     displayName: Terraform Validate
-    dependsOn: Init
-    jobs:
-      - job: Terraform_Validate
-        steps:
-          - checkout: self
 
-          - script: |
-              cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
-              terraform init -input=false
-              terraform validate
-            displayName: Terraform Validate
-
-  - stage: Plan
+  - script: |
+      cd environments/dev
+      terraform plan
     displayName: Terraform Plan
-    dependsOn: Validate
-    jobs:
-      - job: Terraform_Plan
-        steps:
-          - checkout: self
-
-          - script: |
-              cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
-              terraform init -input=false
-              terraform plan -input=false
-            displayName: Terraform Plan
-
-  - stage: Apply
-    displayName: Terraform Apply
-    dependsOn: Plan
-    condition: and(succeeded(), eq('${{ parameters.applyChanges }}', 'true'))
-    jobs:
-      - job: Terraform_Apply
-        steps:
-          - checkout: self
-
-          - task: AzureCLI@2
-            displayName: Terraform Apply
-            inputs:
-              azureSubscription: SC-NextOps-Azure
-              scriptType: bash
-              scriptLocation: inlineScript
-              addSpnToEnvironment: true
-              inlineScript: |
-                cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
-                terraform init -input=false
-                terraform apply -input=false -auto-approve
