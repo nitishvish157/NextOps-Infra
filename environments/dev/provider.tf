@@ -1,7 +1,7 @@
 terraform {
   backend "azurerm" {
-    resource_group_name  = "nitish-rg-for-storage"
-    storage_account_name = "nitishstorageaccount114"
+    resource_group_name  = "NextOps-RG-Storage"
+    storage_account_name = "nextopsstorageacc"
     container_name       = "nextops-infra-dev"
     key                  = "dev.terraform.tfstate"
   }
