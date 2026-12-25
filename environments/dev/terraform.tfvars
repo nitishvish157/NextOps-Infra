@@ -1,7 +1,7 @@
 resource_groups = {
   "rg-dev" = {
     name     = "netxops-rg-dev"
-    location = "India South Central"
+    location = "South India"
   }
 }
 
@@ -9,7 +9,7 @@ virtual_networks = {
   "vnet-dev" = {
     name            = "netxops-vnet-dev"
     resource_groups = "netxops-rg-dev"
-    location        = "India South Central"
+    location        = "South India"
     address_space   = ["10.0.0.0/16"]
   }
 }
@@ -27,7 +27,7 @@ public_ip = {
   "pip-dev" = {
     name              = "netxops-pip-dev"
     resource_groups   = "netxops-rg-dev"
-    location          = "India South Central"
+    location          = "South India"
     allocation_method = "Static"
     sku               = "Standard"
   }
@@ -37,7 +37,7 @@ network_security_groups = {
   "nsg-dev" = {
     name            = "netxops-nsg-dev"
     resource_groups = "netxops-rg-dev"
-    location        = "India South Central"
+    location        = "South India"
 
     security_rules = [
           {
@@ -82,7 +82,7 @@ network_interfaces = {
   "nic-dev" = {
     name                    = "netxops-nic-dev"
     resource_groups         = "netxops-rg-dev"
-    location                = "India South Central"
+    location                = "South India"
     network_security_groups = "nsg-dev"
 
     ip_configuration = {
@@ -98,8 +98,8 @@ virtual_machines = {
   "vm-dev" = {
     name                            = "netxops-vm-dev"
     resource_groups                 = "netxops-rg-dev"
-    location                        = "India South Central"
-    size                            = "Standard F2as_v6"
+    location                        = "South India"
+    size                            = "Standard_D2alds_v6"
     admin_username                  = "azureuser"
     admin_password                  = "Devopspass@2026"
     network_interface_ids           = ["nic-dev"]
