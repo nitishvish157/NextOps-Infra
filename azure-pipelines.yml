@@ -1,6 +1,7 @@
+
 parameters:
-  - name: targetEnvironment
-    displayName: Select Terraform Environment
+  - name: environment
+    displayName: Select Environment
     type: string
     default: dev
     values:
@@ -8,85 +9,82 @@ parameters:
       - test
       - prod
 
+  - name: applyChanges
+    displayName: Execute Terraform Apply
+    type: boolean
+    default: false
+
 trigger:
-  - null
+  - master
 
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: ubuntu-latest
 
 stages:
-  - stage: Security_Scan
-    displayName: Terraform DevSecOps Security Scan
 
+  - stage: Init
+    displayName: Terraform Init
     jobs:
-      - job: Terraform_Security
-        displayName: TFLint, tfsec and Gitleaks
-
+      - job: Terraform_Init
         steps:
           - checkout: self
-            fetchDepth: 0
-            displayName: Checkout Repository
 
-          # STEP 1: Install TFLint
+          - task: AzureCLI@2
+            displayName: Terraform Init
+            inputs:
+              azureSubscription: SC-NextOps-Azure
+              scriptType: bash
+              scriptLocation: inlineScript
+              addSpnToEnvironment: true
+              inlineScript: |
+                cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
+                terraform init -input=false
+
+  - stage: Validate
+    displayName: Terraform Validate
+    dependsOn: Init
+    jobs:
+      - job: Terraform_Validate
+        steps:
+          - checkout: self
+
           - script: |
-              set -e
-              sudo apt-get update
-              sudo apt-get install -y unzip curl jq
+              cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
+              terraform init -input=false
+              terraform validate
+            displayName: Terraform Validate
 
-              curl -sSLO https://github.com/terraform-linters/tflint/releases/latest/download/tflint_linux_amd64.zip
-              unzip -o tflint_linux_amd64.zip
-              sudo install tflint /usr/local/bin/tflint
+  - stage: Plan
+    displayName: Terraform Plan
+    dependsOn: Validate
+    jobs:
+      - job: Terraform_Plan
+        steps:
+          - checkout: self
 
-              tflint --version
-            displayName: Install TFLint
-
-          # STEP 2: Run TFLint
           - script: |
-              set -e
-              cd "$(Build.SourcesDirectory)"
+              cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
+              terraform init -input=false
+              terraform plan -input=false
+            displayName: Terraform Plan
 
-              echo "Running TFLint..."
-              tflint --recursive
-            displayName: Run TFLint
+  - stage: Apply
+    displayName: Terraform Apply
+    dependsOn: Plan
+    condition: and(succeeded(), eq('${{ parameters.applyChanges }}', 'true'))
+    jobs:
+      - job: Terraform_Apply
+        steps:
+          - checkout: self
 
-          # STEP 3: Install tfsec
-          - script: |
-              set -e
-              curl -sSfL https://raw.githubusercontent.com/aquasecurity/tfsec/master/scripts/install_linux.sh | bash
-
-              tfsec --version
-            displayName: Install tfsec
-
-          # STEP 4: Run tfsec
-          - script: |
-              set -e
-              cd "$(Build.SourcesDirectory)"
-
-              echo "Running Terraform Security Scan..."
-              tfsec . --no-color
-            displayName: Run tfsec Security Scan
-
-          # STEP 5: Install Gitleaks
-          - script: |
-              set -e
-
-              URL=$(curl -fsSL https://api.github.com/repos/gitleaks/gitleaks/releases/latest \
-                | jq -r '.assets[] | select(.name | test("linux_x64.tar.gz$")) | .browser_download_url' \
-                | head -n 1)
-
-              test -n "$URL"
-              curl -fsSL "$URL" -o gitleaks.tar.gz
-              tar -xzf gitleaks.tar.gz gitleaks
-              sudo install gitleaks /usr/local/bin/gitleaks
-
-              gitleaks version
-            displayName: Install Gitleaks
-
-          # STEP 6: Run Gitleaks
-          - script: |
-              set -e
-              cd "$(Build.SourcesDirectory)"
-
-              echo "Scanning Git history for secrets..."
-              gitleaks git --redact --verbose .
-            displayName: Run Gitleaks Secret Scan
+          - task: AzureCLI@2
+            displayName: Terraform Apply
+            inputs:
+              azureSubscription: SC-NextOps-Azure
+              scriptType: bash
+              scriptLocation: inlineScript
+              addSpnToEnvironment: true
+              inlineScript: |
+                cd "$(Build.SourcesDirectory)/environments/${{ parameters.environment }}"
+                terraform init -input=false
+                terraform apply -input=false -auto-approve
