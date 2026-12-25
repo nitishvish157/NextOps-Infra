@@ -5,16 +5,6 @@ resource_groups = {
   }
 }
 
-storage_accounts = {
-  "sa-dev" = {
-    name                     = "netxopsdevsa"
-    resource_groups          = "netxops-rg-dev"
-    location                 = "Japan West"
-    account_tier             = "Standard"
-    account_replication_type = "LRS"
-  }
-}
-
 virtual_networks = {
   "vnet-dev" = {
     name            = "netxops-vnet-dev"
