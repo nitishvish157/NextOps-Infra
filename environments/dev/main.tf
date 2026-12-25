@@ -26,6 +26,7 @@ module "network_security_group" {
 }
 
 module "network_interface" {
+  depends_on         = [module.virtual_network, module.subnet, module.network_security_group, module.public_ip]
   source             = "../../modules/azurerm_network_interface"
   network_interfaces = var.network_interfaces
   nsg_ids            = module.network_security_group.nsg_ids
@@ -34,7 +35,8 @@ module "network_interface" {
 }
 
 module "virtual_machine" {
+  depends_on       = [module.network_interface]
   source           = "../../modules/azurerm_virtual_machine"
   virtual_machines = var.virtual_machines
-  nic_ids = module.network_interface.nic_ids
+  nic_ids          = module.network_interface.nic_ids
 }
